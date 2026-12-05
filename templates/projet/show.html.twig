@@ -4,17 +4,32 @@
 
 {% block stylesheets %}
     <style>
-        /* Tâches faites : texte barré dans le calendrier */
-        .fc .tache-fini .fc-event-title { text-decoration: line-through; }
         /* Le calendrier sur fond blanc */
         .calendrier { background: #fff; }
         /* Numéros de jours et noms des jours : pas en bleu souligné comme des liens */
         .fc a.fc-daygrid-day-number,
         .fc a.fc-col-header-cell-cushion { color: inherit; text-decoration: none; }
+        /* Tâches faites : texte barré */
+        .fc .tache-fini .fc-event-title { text-decoration: line-through; }
+        /* Chef du projet : les tâches sont cliquables, avec des icônes d'action */
+        .calendrier-modifiable .fc-event { cursor: pointer; }
+        .tache-action { padding: 0 3px; opacity: .7; }
+        .tache-action:hover { opacity: 1; }
+        /* Menu d'état : l'icône de l'état actuel reste visible sur le fond bleu */
+        .dropdown-item.active i { color: #fff !important; }
+        /* Tâche qui vient d'être ajoutée ou modifiée (7.6) */
+        .fc .tache-nouvelle { outline: 3px solid #ffc107; outline-offset: 1px; animation: clignote 1s ease-in-out 3; }
+        @keyframes clignote { 50% { outline-color: transparent; } }
     </style>
 {% endblock %}
 
 {% block body %}
+    {# Champs de formulaire au style Bootstrap #}
+    {% if peut_modifier %}
+        {% form_theme form_ajout 'bootstrap_5_layout.html.twig' %}
+        {% form_theme form_modification 'bootstrap_5_layout.html.twig' %}
+    {% endif %}
+
     <a href="{{ is_granted('ROLE_CHEF_PROJET') ? path('app_chef_projets') : path('app_accueil') }}" class="text-decoration-none">
         <i class="bi bi-arrow-left"></i> Retour aux projets
     </a>
@@ -28,26 +43,150 @@
         · du {{ projet.dateDebut|date('d/m/Y') }} au {{ projet.dateFin|date('d/m/Y') }}
     </p>
 
-    {# Légende des 4 visuels d'état (7.2) #}
-    <div class="d-flex flex-wrap gap-3 mb-3 small">
-        <span><span class="badge text-bg-secondary">&nbsp;</span> Pas commencé</span>
-        <span><span class="badge text-bg-primary">&nbsp;</span> En cours</span>
-        <span><span class="badge text-bg-success">&nbsp;</span> Fait</span>
-        <span><span class="badge text-bg-danger">&nbsp;</span> En retard</span>
-    </div>
+    {# Tout ce qui suit est piloté par le contrôleur Stimulus "calendrier" #}
+    <div data-controller="calendrier"
+         data-calendrier-evenements-value="{{ evenements|json_encode }}"
+         data-calendrier-date-initiale-value="{{ date_initiale }}"
+         data-calendrier-surbrillance-value="{{ surbrillance }}"
+         data-calendrier-peut-modifier-value="{{ peut_modifier ? 'true' : 'false' }}"
+         {% if peut_modifier %}
+             data-calendrier-url-modifier-value="{{ path('app_chef_tache_modifier', {id: 0}) }}"
+             data-calendrier-url-etat-value="{{ path('app_chef_tache_etat', {id: 0}) }}"
+             data-calendrier-url-supprimer-value="{{ path('app_chef_tache_supprimer', {id: 0}) }}"
+         {% endif %}>
 
-    {% if projet.taches is empty %}
-        <div class="alert alert-info">
-            <i class="bi bi-info-circle"></i> Ce projet n'a pas encore de tâche.
-        </div>
-    {% endif %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            {# Légende des 4 visuels d'état (7.2) #}
+            <div class="d-flex flex-wrap gap-3 small">
+                <span><span class="badge text-bg-secondary">&nbsp;</span> Pas commencé</span>
+                <span><span class="badge text-bg-primary">&nbsp;</span> En cours</span>
+                <span><span class="badge text-bg-success">&nbsp;</span> Fait</span>
+                <span><span class="badge text-bg-danger">&nbsp;</span> En retard</span>
+            </div>
 
-    {# Calendrier des tâches : vue 8 semaines ou vue 4 mois (7.2) #}
-    <div class="card shadow-sm">
-        <div class="card-body calendrier"
-             data-controller="calendrier"
-             data-calendrier-evenements-value="{{ evenements|json_encode }}"
-             data-calendrier-date-initiale-value="{{ date_initiale }}">
+            {% if peut_modifier %}
+                {# 7.6 : ajout d'une tâche #}
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-ajout-tache">
+                    <i class="bi bi-plus-lg"></i> Ajouter une tâche
+                </button>
+            {% endif %}
         </div>
+
+        {% if peut_modifier %}
+            <p class="small text-muted mb-2">
+                <i class="bi bi-hand-index"></i> Cliquez sur une tâche pour la modifier ·
+                <i class="bi bi-three-dots-vertical"></i> pour changer son état ·
+                <i class="bi bi-trash"></i> pour la supprimer.
+            </p>
+        {% endif %}
+
+        {% if projet.taches is empty %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> Ce projet n'a pas encore de tâche.
+            </div>
+        {% endif %}
+
+        {# Calendrier : vue 8 semaines ou vue 4 mois (7.2) #}
+        <div class="card shadow-sm">
+            <div class="card-body calendrier" data-calendrier-target="calendrier"></div>
+        </div>
+
+        {% if peut_modifier %}
+            {# ---------- 7.6 : boîte d'ajout (se rouvre seule en cas d'erreur) ---------- #}
+            <div class="modal fade" id="modal-ajout-tache" tabindex="-1" aria-labelledby="modal-ajout-tache-titre" aria-hidden="true"
+                 data-controller="modal"
+                 data-modal-ouvrir-value="{{ form_ajout.vars.submitted and not form_ajout.vars.valid ? 'true' : 'false' }}">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        {{ form_start(form_ajout) }}
+                            <div class="modal-header">
+                                <h2 class="modal-title fs-5" id="modal-ajout-tache-titre"><i class="bi bi-plus-square"></i> Nouvelle tâche</h2>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                            </div>
+                            <div class="modal-body">
+                                {{ form_row(form_ajout.description) }}
+                                <div class="row">
+                                    <div class="col">{{ form_row(form_ajout.dateDebut) }}</div>
+                                    <div class="col">{{ form_row(form_ajout.dateFin) }}</div>
+                                </div>
+                                <p class="small text-muted mb-0">La tâche sera créée avec l'état « Pas commencé ».</p>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Ajouter</button>
+                            </div>
+                        {{ form_end(form_ajout) }}
+                    </div>
+                </div>
+            </div>
+
+            {# ---------- 7.8 : boîte de modification (pré-remplie en JavaScript) ---------- #}
+            <div class="modal fade" tabindex="-1" aria-labelledby="modal-modification-tache-titre" aria-hidden="true"
+                 data-calendrier-target="modalModification"
+                 data-controller="modal"
+                 data-modal-ouvrir-value="{{ form_modification.vars.submitted and not form_modification.vars.valid ? 'true' : 'false' }}">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        {{ form_start(form_modification, {attr: {'data-calendrier-target': 'formModification'}}) }}
+                            <div class="modal-header">
+                                <h2 class="modal-title fs-5" id="modal-modification-tache-titre"><i class="bi bi-pencil-square"></i> Modifier la tâche</h2>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                            </div>
+                            <div class="modal-body">
+                                {{ form_row(form_modification.description, {attr: {'data-calendrier-target': 'modifDescription'}}) }}
+                                <div class="row">
+                                    <div class="col">{{ form_row(form_modification.dateDebut, {attr: {'data-calendrier-target': 'modifDateDebut'}}) }}</div>
+                                    <div class="col">{{ form_row(form_modification.dateFin, {attr: {'data-calendrier-target': 'modifDateFin'}}) }}</div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Enregistrer</button>
+                            </div>
+                        {{ form_end(form_modification) }}
+                    </div>
+                </div>
+            </div>
+
+            {# ---------- 7.9 : boîte de confirmation de suppression ---------- #}
+            <div class="modal fade" tabindex="-1" aria-labelledby="modal-suppression-tache-titre" aria-hidden="true"
+                 data-calendrier-target="modalSuppression">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h2 class="modal-title fs-5" id="modal-suppression-tache-titre">
+                                <i class="bi bi-exclamation-triangle text-danger"></i> Supprimer la tâche
+                            </h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                        </div>
+                        <div class="modal-body" data-calendrier-target="messageSuppression"></div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                            <form method="post" data-calendrier-target="formSuppression">
+                                <input type="hidden" name="_token" value="{{ csrf_token(jeton_taches) }}">
+                                <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Supprimer</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {# ---------- 7.7 : menu popup pour changer l'état ---------- #}
+            <div class="dropdown-menu shadow" data-calendrier-target="menuEtat" style="position: fixed; z-index: 1080;">
+                <h6 class="dropdown-header">Changer l'état</h6>
+                <form method="post" data-calendrier-target="formEtat">
+                    <input type="hidden" name="_token" value="{{ csrf_token(jeton_taches) }}">
+                    <button type="submit" name="etat" value="pas_commence" class="dropdown-item">
+                        <i class="bi bi-circle text-secondary"></i> Pas commencé
+                    </button>
+                    <button type="submit" name="etat" value="en_cours" class="dropdown-item">
+                        <i class="bi bi-play-circle text-primary"></i> En cours
+                    </button>
+                    <button type="submit" name="etat" value="fini" class="dropdown-item">
+                        <i class="bi bi-check-circle text-success"></i> Fait
+                    </button>
+                </form>
+            </div>
+        {% endif %}
     </div>
 {% endblock %}
