@@ -51,6 +51,21 @@ class Tache
             && $this->dateFin < new \DateTimeImmutable('today');
     }
 
+    /**
+     * Statut affiché (4 visuels du cahier des charges 7.2) :
+     * 'pas_commence', 'en_cours', 'fini' ou 'en_retard'.
+     */
+    public function getStatut(): string
+    {
+        return $this->estEnRetard() ? 'en_retard' : $this->etat->value;
+    }
+
+    /** Texte du statut affiché : "Pas commencé", "En cours", "Fait" ou "En retard". */
+    public function getStatutLabel(): string
+    {
+        return $this->estEnRetard() ? 'En retard' : $this->etat->label();
+    }
+
     public function getId(): ?int
     {
         return $this->id;
