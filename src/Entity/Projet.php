@@ -9,6 +9,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Table "projet".
@@ -22,8 +23,10 @@ class Projet
     #[ORM\Column]
     private ?int $id = null;
 
-    // La "désignation" du cahier des charges
+    // La "désignation" du cahier des charges (200 caractères max, 7.4)
     #[ORM\Column(length: 200)]
+    #[Assert\NotBlank(message: 'La désignation est obligatoire.')]
+    #[Assert\Length(max: 200, maxMessage: 'La désignation ne doit pas dépasser {{ limit }} caractères.')]
     private ?string $nom = null;
 
     // Facultatif (pas demandé par le cahier des charges, gardé pour plus tard)
@@ -31,9 +34,12 @@ class Projet
     private ?string $descriptif = null;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
+    #[Assert\NotNull(message: 'La date de début est obligatoire.')]
     private ?\DateTimeImmutable $dateDebut = null;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
+    #[Assert\NotNull(message: 'La date de fin est obligatoire.')]
+    #[Assert\GreaterThanOrEqual(propertyPath: 'dateDebut', message: 'La date de fin doit être après la date de début.')]
     private ?\DateTimeImmutable $dateFin = null;
 
     /**
@@ -126,7 +132,7 @@ class Projet
         return $this->nom;
     }
 
-    public function setNom(string $nom): static
+    public function setNom(?string $nom): static
     {
         $this->nom = $nom;
 
@@ -150,7 +156,7 @@ class Projet
         return $this->dateDebut;
     }
 
-    public function setDateDebut(\DateTimeImmutable $dateDebut): static
+    public function setDateDebut(?\DateTimeImmutable $dateDebut): static
     {
         $this->dateDebut = $dateDebut;
 
@@ -162,7 +168,7 @@ class Projet
         return $this->dateFin;
     }
 
-    public function setDateFin(\DateTimeImmutable $dateFin): static
+    public function setDateFin(?\DateTimeImmutable $dateFin): static
     {
         $this->dateFin = $dateFin;
 

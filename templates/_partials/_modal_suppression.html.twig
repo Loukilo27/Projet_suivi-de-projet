@@ -1,0 +1,35 @@
+{#
+    Boîte de dialogue de confirmation de suppression, réutilisable (projets, tâches…).
+    Paramètres :
+      - id      : identifiant HTML unique de la boîte (ex. 'suppression-projet-3')
+      - titre   : titre de la boîte
+      - message : texte de confirmation
+      - action  : URL où envoyer la suppression (POST)
+      - jeton   : nom du jeton CSRF (ex. 'supprimer-projet-3')
+
+    Elle s'ouvre avec un bouton qui a : data-bs-toggle="modal" data-bs-target="#<id>"
+#}
+<div class="modal fade" id="{{ id }}" tabindex="-1" aria-labelledby="{{ id }}-titre" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="{{ id }}-titre">
+                    <i class="bi bi-exclamation-triangle text-danger"></i> {{ titre }}
+                </h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                {{ message }}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                <form method="post" action="{{ action }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token(jeton) }}">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash"></i> Supprimer
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
