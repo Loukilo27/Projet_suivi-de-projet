@@ -1,43 +1,52 @@
 security:
-    # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
+    # Comment les mots de passe sont chiffrés (haché) : algorithme choisi automatiquement
     password_hashers:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 
-    # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
+    # Où Symfony trouve les comptes : dans l'entité User, identifiés par leur e-mail
     providers:
-        # used to reload user from session & other features (e.g. switch_user)
         app_user_provider:
             entity:
                 class: App\Entity\User
                 property: email
 
+    # Rôles utilisés : ROLE_CHEF_PROJET et ROLE_ADMIN.
+    # (Une "hiérarchie des rôles" sera ajoutée ici à l'étape 8, pour "se faire passer pour".)
+
     firewalls:
+        # Outils de développement (barre de debug…) : pas de sécurité
         dev:
-            # Ensure dev tools and static assets are always allowed
-            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            pattern: ^/(_profiler|_wdt|assets|build)/
             security: false
+
+        # Tout le reste du site
         main:
             lazy: true
             provider: app_user_provider
 
-            # Activate different ways to authenticate:
-            # https://symfony.com/doc/current/security.html#the-firewall
+            # Connexion par formulaire (cahier des charges 7.3 et 7.11)
+            form_login:
+                login_path: app_login            # page qui affiche le formulaire
+                check_path: app_login            # adresse où le formulaire est envoyé
+                enable_csrf: true                # protection contre les formulaires piratés
+                default_target_path: app_apres_connexion   # redirection selon le rôle
 
-            # https://symfony.com/doc/current/security/impersonating_user.html
-            # switch_user: true
+            # Déconnexion -> retour à la page d'accueil (cahier des charges 7.10 et 7.15)
+            logout:
+                path: app_logout
+                target: app_accueil
 
-    # Note: Only the *first* matching rule is applied
+    # Qui a le droit d'accéder à quoi (le premier chemin qui correspond s'applique)
     access_control:
-        # - { path: ^/admin, roles: ROLE_ADMIN }
-        # - { path: ^/profile, roles: ROLE_USER }
+        - { path: ^/admin, roles: ROLE_ADMIN }
+        - { path: ^/chef, roles: ROLE_CHEF_PROJET }
 
+# Pendant les tests automatisés : chiffrement rapide des mots de passe
 when@test:
     security:
         password_hashers:
-            # Password hashers are resource-intensive by design to ensure security.
-            # In tests, it's safe to reduce their cost to improve performance.
             Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
                 algorithm: auto
-                cost: 4 # Lowest possible value for bcrypt
-                time_cost: 3 # Lowest possible value for argon
-                memory_cost: 10 # Lowest possible value for argon
+                cost: 4
+                time_cost: 3
+                memory_cost: 10

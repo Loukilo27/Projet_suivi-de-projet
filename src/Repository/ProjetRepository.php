@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Projet;
+use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -35,6 +36,26 @@ class ProjetRepository extends ServiceEntityRepository
             ->andWhere('p.dateFin >= :aujourdhui')
             ->setParameter('aujourdhui', new \DateTimeImmutable('today'), Types::DATE_IMMUTABLE)
             ->orderBy('p.dateFin', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Projets suivis par un chef de projet, triés par date de fin (cahier des charges 7.3).
+     * Les tâches sont chargées dans la même requête, car elles servent à calculer l'état
+     * (terminé / en retard) de chaque projet.
+     *
+     * @return Projet[]
+     */
+    public function findByChefDeProjet(User $chef): array
+    {
+        return $this->createQueryBuilder('p')
+            ->addSelect('t')
+            ->leftJoin('p.taches', 't')
+            ->where('p.chefDeProjet = :chef')
+            ->setParameter('chef', $chef)
+            ->orderBy('p.dateFin', 'ASC')
+            ->addOrderBy('t.dateDebut', 'ASC')
             ->getQuery()
             ->getResult();
     }
