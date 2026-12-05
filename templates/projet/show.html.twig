@@ -2,8 +2,20 @@
 
 {% block title %}{{ projet.nom }} — Suivi de projet{% endblock %}
 
+{% block stylesheets %}
+    <style>
+        /* Tâches faites : texte barré dans le calendrier */
+        .fc .tache-fini .fc-event-title { text-decoration: line-through; }
+        /* Le calendrier sur fond blanc */
+        .calendrier { background: #fff; }
+        /* Numéros de jours et noms des jours : pas en bleu souligné comme des liens */
+        .fc a.fc-daygrid-day-number,
+        .fc a.fc-col-header-cell-cushion { color: inherit; text-decoration: none; }
+    </style>
+{% endblock %}
+
 {% block body %}
-    <a href="{{ path('app_accueil') }}" class="text-decoration-none">
+    <a href="{{ is_granted('ROLE_CHEF_PROJET') ? path('app_chef_projets') : path('app_accueil') }}" class="text-decoration-none">
         <i class="bi bi-arrow-left"></i> Retour aux projets
     </a>
 
@@ -16,33 +28,26 @@
         · du {{ projet.dateDebut|date('d/m/Y') }} au {{ projet.dateFin|date('d/m/Y') }}
     </p>
 
-    {# Liste provisoire : remplacée par le calendrier à l'étape 5 #}
+    {# Légende des 4 visuels d'état (7.2) #}
+    <div class="d-flex flex-wrap gap-3 mb-3 small">
+        <span><span class="badge text-bg-secondary">&nbsp;</span> Pas commencé</span>
+        <span><span class="badge text-bg-primary">&nbsp;</span> En cours</span>
+        <span><span class="badge text-bg-success">&nbsp;</span> Fait</span>
+        <span><span class="badge text-bg-danger">&nbsp;</span> En retard</span>
+    </div>
+
     {% if projet.taches is empty %}
         <div class="alert alert-info">
             <i class="bi bi-info-circle"></i> Ce projet n'a pas encore de tâche.
         </div>
-    {% else %}
-        <div class="card shadow-sm">
-            <table class="table align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Tâche</th>
-                        <th>Début</th>
-                        <th>Fin</th>
-                        <th>État</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for tache in projet.taches %}
-                        <tr>
-                            <td>{{ tache.description }}</td>
-                            <td>{{ tache.dateDebut|date('d/m/Y') }}</td>
-                            <td>{{ tache.dateFin|date('d/m/Y') }}</td>
-                            <td>{% include '_partials/_etat_tache.html.twig' with {tache: tache} %}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
     {% endif %}
+
+    {# Calendrier des tâches : vue 8 semaines ou vue 4 mois (7.2) #}
+    <div class="card shadow-sm">
+        <div class="card-body calendrier"
+             data-controller="calendrier"
+             data-calendrier-evenements-value="{{ evenements|json_encode }}"
+             data-calendrier-date-initiale-value="{{ date_initiale }}">
+        </div>
+    </div>
 {% endblock %}
