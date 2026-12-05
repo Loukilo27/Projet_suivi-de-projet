@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes projets — Suivi de projet{% endblock %}
+
+{% block body %}
+    <h1 class="h3 mb-4">Mes projets</h1>
+
+    {% if projets is empty %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> Vous ne suivez encore aucun projet.
+        </div>
+    {% else %}
+        <div class="card shadow-sm">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Désignation</th>
+                        <th>Période</th>
+                        <th>État</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for projet in projets %}
+                        {# 7.3 : projets terminés grisés, projets en retard marqués #}
+                        <tr class="{{ projet.estTermine ? 'table-secondary text-muted' : (projet.estEnRetard ? 'table-danger' : '') }}">
+                            <td>
+                                <a href="{{ path('app_projet_show', {id: projet.id}) }}"
+                                   class="fw-semibold text-decoration-none {{ projet.estTermine ? 'link-secondary' : '' }}">
+                                    {{ projet.nom }}
+                                </a>
+                            </td>
+                            <td>du {{ projet.dateDebut|date('d/m/Y') }} au {{ projet.dateFin|date('d/m/Y') }}</td>
+                            <td>{% include '_partials/_etat_projet.html.twig' with {projet: projet} %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}
