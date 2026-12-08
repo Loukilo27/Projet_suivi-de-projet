@@ -9,6 +9,7 @@ services:
     environment:
       APP_ENV: dev
       SERVER_NAME: ":80"          # HTTP simple, sans certificat, en local
+      MAILER_DSN: "smtp://mailpit:1025"   # les e-mails partent vers la boîte de test Mailpit
     ports:
       - "8000:80"                 # -> http://localhost:8000
     volumes:
@@ -29,6 +30,13 @@ services:
       - "8080:80"
     depends_on:
       - database
+
+  # Boîte mail de test : attrape TOUS les e-mails envoyés en développement
+  # (aucun n'arrive dans une vraie boîte). Pour les lire : http://localhost:8025
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
 
 volumes:
   app_vendor:
