@@ -11,7 +11,9 @@ security:
                 property: email
 
     # Rôles utilisés : ROLE_CHEF_PROJET et ROLE_ADMIN.
-    # (Une "hiérarchie des rôles" sera ajoutée ici à l'étape 8, pour "se faire passer pour".)
+    # Hiérarchie : l'administrateur reçoit en plus le droit de "se faire passer pour" un autre compte (7.14).
+    role_hierarchy:
+        ROLE_ADMIN: [ROLE_ALLOWED_TO_SWITCH]
 
     firewalls:
         # Outils de développement (barre de debug…) : pas de sécurité
@@ -35,6 +37,11 @@ security:
             logout:
                 path: app_logout
                 target: app_accueil
+
+            # "Se faire passer pour" (7.14) : ajouter ?_switch_user=email-du-chef à une adresse
+            # connecte l'admin en tant que ce chef ; ?_switch_user=_exit le fait revenir à son compte.
+            # Réservé au rôle ROLE_ALLOWED_TO_SWITCH (donc à l'admin, voir role_hierarchy).
+            switch_user: true
 
     # Qui a le droit d'accéder à quoi (le premier chemin qui correspond s'applique)
     access_control:
