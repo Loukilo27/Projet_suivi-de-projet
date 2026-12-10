@@ -4,3 +4,7 @@ twig:
 when@test:
     twig:
         strict_variables: true
+
+twig:
+    date:
+        timezone: Europe/Paris
