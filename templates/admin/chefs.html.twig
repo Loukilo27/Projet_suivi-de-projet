@@ -52,7 +52,12 @@
                             <td class="text-center">
                                 <span class="badge rounded-pill {{ ligne.nbProjets > 0 ? 'text-bg-primary' : 'text-bg-light' }}">{{ ligne.nbProjets }}</span>
                             </td>
-                            <td class="text-end">
+                            <td class="text-end text-nowrap">
+                                {# 7.14 : se connecter en tant que ce chef (?_switch_user=son e-mail), puis aller sur ses projets #}
+                                <a class="btn btn-sm btn-outline-primary" title="Se connecter en tant que ce chef de projet"
+                                   href="{{ path('app_chef_projets', {_switch_user: chef.email}) }}">
+                                    <i class="bi bi-incognito"></i> Se connecter en tant que
+                                </a>
                                 {# Ouvre la confirmation de suppression (7.13) #}
                                 <button type="button" class="btn btn-sm btn-outline-danger" title="Supprimer ce chef de projet"
                                         data-bs-toggle="modal" data-bs-target="#suppression-chef-{{ chef.id }}">

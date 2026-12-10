@@ -66,6 +66,23 @@
             </div>
         </nav>
 
+        {# Bandeau quand l'admin est connecté en tant qu'un chef de projet (7.14) #}
+        {% if is_granted('IS_IMPERSONATOR') %}
+            <div class="bg-warning-subtle border-bottom border-warning">
+                <div class="container py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span>
+                        <i class="bi bi-incognito"></i>
+                        <strong>{{ app.token.originalToken.user.nom }}</strong>, vous êtes connecté en tant que
+                        <strong>{{ app.user.nom }}</strong>.
+                    </span>
+                    {# ?_switch_user=_exit : retour au compte administrateur #}
+                    <a class="btn btn-sm btn-warning" href="{{ impersonation_exit_path(path('app_admin_chefs')) }}">
+                        <i class="bi bi-arrow-return-left"></i> Revenir à l'administration
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+
         <main class="container py-4">
             {# Messages de confirmation / d'erreur (addFlash dans les contrôleurs) #}
             {% for type, messages in app.flashes %}
